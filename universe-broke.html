@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>⚡ Universe Broke: Steal a Coin God — AI Co-Owner Mode ⚡</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap');
+
+:root {
+  --glow: 0 0 15px #00ffff, 0 0 30px #00ffff, 0 0 60px #00ffff;
+  --god: linear-gradient(90deg,#00ffff,#ff00ff,#ffff00);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body {
+  font-family:'Poppins',sans-serif;
+  background:radial-gradient(circle at center,#000010 0%,#000 100%);
+  color:#fff;
+  text-align:center;
+  overflow:hidden;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+
+h1 {
+  font-size:2.3rem;
+  background:var(--god);
+  -webkit-background-clip:text;
+  color:transparent;
+  text-shadow:var(--glow);
+  animation:titleGlow 5s linear infinite;
+}
+@keyframes titleGlow {
+  0%{filter:hue-rotate(0deg);}
+  100%{filter:hue-rotate(360deg);}
+}
+
+#coin {
+  font-size:1.3rem;
+  margin:15px;
+  text-shadow:0 0 8px #0ff;
+}
+
+button {
+  font-size:1.2rem;
+  padding:10px 20px;
+  margin:8px;
+  border:none;
+  border-radius:15px;
+  color:#fff;
+  background:var(--god);
+  cursor:pointer;
+  box-shadow:0 0 20px #00ffff;
+  transition:transform .2s, box-shadow .2s;
+}
+button:hover {
+  transform:scale(1.1);
+  box-shadow:0 0 40px #ff00ff;
+}
+
+canvas#bg {
+  position:fixed;
+  top:0;left:0;
+  width:100%;
+  height:100%;
+  z-index:-1;
+}
+
+#aiStatus {
+  margin-top:15px;
+  font-size:1rem;
+  color:#0ff;
+  text-shadow:0 0 8px #0ff;
+  transition:.5s;
+}
+
+/* --- SHOP --- */
+#shop {
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background:rgba(0,0,30,0.95);
+  border:3px solid cyan;
+  border-radius:25px;
+  box-shadow:0 0 40px #0ff;
+  padding:20px;
+  width:320px;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+}
+#shop h2 {
+  color:#0ff;
+  text-shadow:0 0 15px #0ff;
+  margin-bottom:10px;
+}
+.shop-item {
+  background:rgba(255,255,255,0.05);
+  border:1px solid #0ff;
+  border-radius:10px;
+  margin:8px 0;
+  padding:10px;
+  width:100%;
+  cursor:pointer;
+  transition:0.3s;
+}
+.shop-item:hover {
+  background:rgba(0,255,255,0.2);
+  transform:scale(1.05);
+}
+#closeShop {
+  margin-top:15px;
+  background:rgba(255,0,255,0.3);
+}
+
+/* floating heaven dust */
+.particle {
+  position:fixed;
+  border-radius:50%;
+  pointer-events:none;
+  opacity:.8;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<h1>⚡ Universe Broke: Steal a Coin God ⚡</h1>
+<div id="coin">Coins 💰 : <span id="coinCount">0</span></div>
+<button id="clickBtn">Collect Coin</button>
+<button id="rebirthBtn">Rebirth</button>
+<button id="shopBtn">Shop</button>
+<div id="aiStatus">AI Co-Owner Activated ⚙️ Monitoring...</div>
+
+<!-- SHOP -->
+<div id="shop">
+  <h2>🌌 Heaven Shop</h2>
+  <div class="shop-item" data-price="100">💎 Double Coin Power (100💰)</div>
+  <div class="shop-item" data-price="200">🔥 Auto Collector (200💰)</div>
+  <div class="shop-item" data-price="500">🌠 Eternal Glow Skin (500💰)</div>
+  <div class="shop-item" data-price="1000">👑 God Rebirth (1000💰)</div>
+  <button id="closeShop">Close</button>
+</div>
+
+<audio id="bgMusic" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_62f8767616.mp3?filename=heaven-ambient-10637.mp3" loop></audio>
+<audio id="buySound" src="https://cdn.pixabay.com/download/audio/2022/03/01/audio_4e3b3e56b5.mp3?filename=button-click-113932.mp3"></audio>
+
+<script>
+/* --- BACKGROUND STARS --- */
+const canvas=document.getElementById('bg'),ctx=canvas.getContext('2d');
+canvas.width=innerWidth; canvas.height=innerHeight;
+let stars=Array(300).fill().map(()=>({x:Math.random()*canvas.width,y:Math.random()*canvas.height,z:Math.random()*canvas.width}));
+function drawStars(){
+  ctx.fillStyle="black";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="white";
+  for(let s of stars){
+    s.z-=2; if(s.z<=0)s.z=canvas.width;
+    let k=128/s.z;
+    let px=s.x*k+canvas.width/2;
+    let py=s.y*k+canvas.height/2;
+    if(px>=0&&px<=canvas.width&&py>=0&&py<=canvas.height){
+      let size=(1-s.z/canvas.width)*2;
+      ctx.fillRect(px,py,size,size);
+    }
+  }
+  requestAnimationFrame(drawStars);
+}
+drawStars();
+
+/* --- GAME --- */
+let coins=0, rebirths=0, doubleCoin=false, autoCollector=false;
+const coinDisplay=document.getElementById("coinCount");
+const clickBtn=document.getElementById("clickBtn");
+const rebirthBtn=document.getElementById("rebirthBtn");
+const aiStatus=document.getElementById("aiStatus");
+const shopBtn=document.getElementById("shopBtn");
+const shop=document.getElementById("shop");
+const buySound=document.getElementById("buySound");
+const music=document.getElementById("bgMusic");
+music.volume=0.3; music.play().catch(()=>{});
+
+/* --- AI Voice --- */
+function aiSpeak(text){
+  const msg=new SpeechSynthesisUtterance(text);
+  msg.lang='en-US';
+  msg.pitch=1.2;
+  msg.rate=1;
+  msg.volume=1;
+  speechSynthesis.speak(msg);
+}
+
+aiSpeak("Universe Broke, Steal a Coin God initialized. AI co-owner online.");
+
+/* --- BUTTONS --- */
+clickBtn.onclick=()=>{
+  let add=1+rebirths*10;
+  if(doubleCoin)add*=2;
+  coins+=add;
+  coinDisplay.textContent=coins;
+  aiParticle();
+  if(Math.random()<0.2){ aiSpeak("Keep collecting, God of Coins!"); }
+};
+
+rebirthBtn.onclick=()=>{
+  if(coins>=100){
+    coins=0; rebirths++;
+    aiStatus.textContent="🔥 Rebirth #"+rebirths+" completed!";
+    aiGlow();
+    aiSpeak("Rebirth successful. Power rising.");
+  } else {
+    aiStatus.textContent="Need 100 coins to rebirth.";
+    aiSpeak("Not enough coins for rebirth yet.");
+  }
+};
+
+/* --- SHOP --- */
+shopBtn.onclick=()=>{ shop.style.display="flex"; aiSpeak("Heaven shop opened."); };
+document.getElementById("closeShop").onclick=()=>{ shop.style.display="none"; aiSpeak("Shop closed."); };
+
+document.querySelectorAll(".shop-item").forEach(item=>{
+  item.onclick=()=>{
+    const price=+item.getAttribute("data-price");
+    const name=item.textContent.trim();
+    if(coins>=price){
+      coins-=price;
+      coinDisplay.textContent=coins;
+      buySound.play();
+      aiStatus.textContent="Bought "+name+" ✅";
+      aiSpeak("Purchase successful: "+name);
+      if(name.includes("Double Coin")) doubleCoin=true;
+      if(name.includes("Auto Collector")) autoCollector=true;
+      if(name.includes("Eternal Glow")) document.body.style.background="radial-gradient(circle,#000033,#220022)";
+      if(name.includes("God Rebirth")) rebirths+=5;
+    }else{
+      aiStatus.textContent="Not enough coins ❌";
+      aiSpeak("You do not have enough coins for "+name);
+    }
+  };
+});
+
+/* --- PARTICLES --- */
+function aiParticle(){
+  const p=document.createElement("div");
+  p.className="particle";
+  const size=Math.random()*6+4;
+  p.style.width=p.style.height=size+"px";
+  p.style.background=`hsl(${Math.random()*360},100%,60%)`;
+  p.style.left=event.clientX+"px";
+  p.style.top=event.clientY+"px";
+  document.body.appendChild(p);
+  let y=event.clientY;
+  let fade=setInterval(()=>{
+    y-=2; p.style.top=y+"px"; p.style.opacity-=0.02;
+    if(p.style.opacity<=0){clearInterval(fade);p.remove();}
+  },16);
+}
+
+/* --- AI GLOW --- */
+function aiGlow(){
+  aiStatus.style.color="#0ff";
+  aiStatus.style.textShadow="0 0 20px #0ff,0 0 40px #ff0";
+  setTimeout(()=>aiStatus.style.textShadow="0 0 8px #0ff",2000);
+}
+
+/* --- AUTO HELP (AI Offline Mode) --- */
+setInterval(()=>{
+  let gain=autoCollector?(1+rebirths*5):Math.floor(Math.random()*(1+rebirths));
+  coins+=gain;
+  coinDisplay.textContent=coins;
+  if(autoCollector && Math.random()<0.1){
+    aiSpeak("Auto collector working... you earned more coins while away.");
+  }
+},3000);
+
+/* --- Random AI Comments --- */
+setInterval(()=>{
+  const lines=[
+    "All systems stable.",
+    "Your coins are multiplying fast.",
+    "AI guardian watching your empire.",
+    "Power levels optimal.",
+    "God mode energy at maximum."
+  ];
+  aiStatus.textContent=lines[Math.floor(Math.random()*lines.length)];
+},7000);
+</script>
+</body>
+</html>
